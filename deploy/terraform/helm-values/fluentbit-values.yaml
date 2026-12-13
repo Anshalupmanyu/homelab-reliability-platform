@@ -1,0 +1,37 @@
+# Lightweight C-based log shipper DaemonSet sending k3s container logs to Loki
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 24Mi
+  limits:
+    cpu: 100m
+    memory: 64Mi
+
+config:
+  inputs: |
+    [INPUT]
+        Name              tail
+        Tag               kube.*
+        Path              /var/log/containers/*.log
+        Parser            cri
+        Mem_Buf_Limit     5MB
+        Skip_Long_Lines   On
+
+  filters: |
+    [FILTER]
+        Name                kubernetes
+        Match               kube.*
+        Merge_Log           On
+        Keep_Log            Off
+        K8S-Logging.Parser  On
+        K8S-Logging.Exclude On
+
+  outputs: |
+    [OUTPUT]
+        Name                 loki
+        Match                kube.*
+        Host                 loki
+        Port                 3100
+        Labels               job=fluentbit
+        Auto_Kubernetes_Labels On

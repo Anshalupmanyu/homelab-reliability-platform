@@ -15,15 +15,18 @@ spec:
     spec:
       containers:
         - name: api
-          image: hrp-api:v1
+          image: hrp-api:v2
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 8000
+            - name: http
+              containerPort: 8000
           env:
             - name: REDIS_HOST
               value: "redis"
             - name: REDIS_PORT
               value: "6379"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://tempo.monitoring.svc.cluster.local:4318/v1/traces"
           resources:
             requests:
               cpu: "100m"
@@ -49,9 +52,12 @@ kind: Service
 metadata:
   name: api
   namespace: apps
+  labels:
+    app: api
 spec:
   selector:
     app: api
   ports:
-    - port: 8000
+    - name: http
+      port: 8000
       targetPort: 8000

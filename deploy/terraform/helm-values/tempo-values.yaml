@@ -1,0 +1,21 @@
+# Single-binary Grafana Tempo configuration for OTLP trace ingestion
+
+tempo:
+  retention: 12h
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: "0.0.0.0:4317"
+        http:
+          endpoint: "0.0.0.0:4318"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+
+persistence:
+  enabled: false
