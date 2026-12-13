@@ -1,0 +1,107 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hrp-golden-signals-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  hrp-golden-signals.json: |
+    {
+      "annotations": { "list": [] },
+      "editable": true,
+      "fiscalYearStartMonth": 0,
+      "graphTooltip": 1,
+      "id": null,
+      "links": [],
+      "panels": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+          "id": 1,
+          "targets": [
+            {
+              "expr": "sum(rate(http_requests_total{namespace=\"apps\"}[1m])) by (handler, status)",
+              "legendFormat": "{{handler}} ({{status}})"
+            }
+          ],
+          "title": "Traffic: API Request Rate",
+          "type": "timeseries"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+          "id": 2,
+          "targets": [
+            {
+              "expr": "sum(rate(http_requests_total{namespace=\"apps\",status=~\"5..\"}[1m]))",
+              "legendFormat": "API 5xx/s"
+            },
+            {
+              "expr": "sum(rate(worker_jobs_processed_total{namespace=\"apps\",status=\"failed\"}[1m])) by (task)",
+              "legendFormat": "Worker Failed ({{task}})"
+            }
+          ],
+          "title": "Errors: API 5xx & Worker Failures",
+          "type": "timeseries"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+          "id": 3,
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{namespace=\"apps\"}[1m])) by (le))",
+              "legendFormat": "API P95"
+            },
+            {
+              "expr": "histogram_quantile(0.50, sum(rate(http_request_duration_seconds_bucket{namespace=\"apps\"}[1m])) by (le))",
+              "legendFormat": "API P50"
+            },
+            {
+              "expr": "histogram_quantile(0.95, sum(rate(worker_job_duration_seconds_bucket{namespace=\"apps\"}[1m])) by (le, task))",
+              "legendFormat": "Worker P95 ({{task}})"
+            }
+          ],
+          "title": "Latency: API & Worker P95/P50",
+          "type": "timeseries"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] },
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+          "id": 4,
+          "targets": [
+            {
+              "expr": "sum(container_memory_working_set_bytes{namespace=\"apps\",container!=\"\"}) by (pod)",
+              "legendFormat": "{{pod}}"
+            }
+          ],
+          "title": "Saturation: Pod Memory Working Set (apps)",
+          "type": "timeseries"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": { "defaults": { "unit": "percentunit" }, "overrides": [] },
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 16 },
+          "id": 5,
+          "targets": [
+            {
+              "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"apps\",container!=\"\"}[1m])) by (pod)",
+              "legendFormat": "{{pod}}"
+            }
+          ],
+          "title": "Saturation: Pod CPU Usage (apps)",
+          "type": "timeseries"
+        }
+      ],
+      "refresh": "10s",
+      "schemaVersion": 39,
+      "tags": ["hrp", "golden-signals"],
+      "time": { "from": "now-15m", "to": "now" },
+      "title": "HRP Golden Signals",
+      "uid": "hrp-golden-signals"
+    }

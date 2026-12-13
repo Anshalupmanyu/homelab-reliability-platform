@@ -1,6 +1,7 @@
 import logging
 import json
 from datetime import datetime, timezone
+from opentelemetry import trace
 
 
 class JSONFormatter(logging.Formatter):
@@ -13,6 +14,10 @@ class JSONFormatter(logging.Formatter):
             "message": record.getMessage(),
             "service": "worker"
         }
+
+        span_ctx = trace.get_current_span().get_span_context()
+        if span_ctx.is_valid:
+            log_record["trace_id"] = format(span_ctx.trace_id, "032x")
 
         extra_fields = [
             "event",

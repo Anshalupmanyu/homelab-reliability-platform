@@ -5,11 +5,14 @@ from pydantic  import BaseModel, Field
 from datetime import datetime, timezone
 from redis_client import redis_client
 from logging_config import logger
+from telemetry import setup_telemetry
+from opentelemetry import propagate
 import redis
 import json
 
 
 app = FastAPI(title="HomeLab Reliability Platform API")
+setup_telemetry(app)
 
 class JobRequest(BaseModel):
     task: Literal["compute", "error", "cpu_spike", "memory_leak"] = "compute"
@@ -57,10 +60,14 @@ def create_job(payload: JobRequest):
     }
     redis_key = f"job:{job_id}"
 
+    carrier: dict[str, str] = {}
+    propagate.inject(carrier)
+
     queue_payload = json.dumps({
         "job_id": job_id,
         "task": payload.task,
         "duration": payload.duration,
+        "traceparent": carrier.get("traceparent"),
     })
 
     try:
