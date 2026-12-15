@@ -1,5 +1,6 @@
 
 import json
+import os
 import time
 import signal
 import gc
@@ -19,7 +20,7 @@ from telemetry import JOB_DURATION, JOBS_PROCESSED, setup_worker_telemetry
 
 QUEUE_NAME = "jobs_queue"
 
-MEMORY_LIMIT_MB = 32
+MEMORY_LIMIT_MB = int(os.getenv("MEMORY_LIMIT_MB", "32"))
 
 running = True
 

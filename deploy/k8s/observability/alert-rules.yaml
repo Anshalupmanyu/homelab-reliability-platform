@@ -1,0 +1,73 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: hrp-app-alerts
+  namespace: monitoring
+spec:
+  groups:
+    - name: hrp.application.rules
+      rules:
+        - alert: HighAPI5xxRate
+          expr: sum(rate(http_requests_total{namespace="apps",status="5xx"}[2m])) > 0.05
+          for: 1m
+          labels:
+            severity: critical
+            namespace: apps
+            service: api
+          annotations:
+            summary: "High 5xx error rate on HRP API"
+            description: "FastAPI is returning >0.05 5xx responses/sec over the last 2 minutes (likely Redis outage)."
+
+        - alert: HighWorkerFailureRate
+          expr: >
+            (
+              sum(rate(worker_jobs_processed_total{namespace="apps",status="failed"}[2m]))
+              /
+              clamp_min(sum(rate(worker_jobs_processed_total{namespace="apps"}[2m])), 0.001)
+            ) > 0.05
+            and
+            sum(rate(worker_jobs_processed_total{namespace="apps",status="failed"}[2m])) > 0
+          for: 1m
+          labels:
+            severity: warning
+            namespace: apps
+            service: worker
+          annotations:
+            summary: "Worker job failure rate exceeded 5%"
+            description: "More than 5% of background jobs are failing in namespace apps."
+
+        - alert: PodOOMKilled
+          expr: kube_pod_container_status_last_terminated_reason{namespace="apps",reason="OOMKilled"} > 0
+          for: 0m
+          labels:
+            severity: critical
+            namespace: apps
+          annotations:
+            summary: "Pod {{ $labels.pod }} was OOMKilled"
+            description: "Container {{ $labels.container }} in pod {{ $labels.pod }} was terminated due to memory exhaustion (Exit Code 137)."
+
+        - alert: PodCrashLooping
+          expr: kube_pod_container_status_waiting_reason{namespace="apps",reason="CrashLoopBackOff"} > 0
+          for: 1m
+          labels:
+            severity: critical
+            namespace: apps
+          annotations:
+            summary: "Pod {{ $labels.pod }} is in CrashLoopBackOff"
+            description: "Container {{ $labels.container }} in pod {{ $labels.pod }} is repeatedly crashing."
+
+        - alert: WorkerCPUThrottling
+          expr: >
+            (
+              sum(rate(container_cpu_cfs_throttled_periods_total{namespace="apps",pod=~"worker.*"}[2m]))
+              /
+              clamp_min(sum(rate(container_cpu_cfs_periods_total{namespace="apps",pod=~"worker.*"}[2m])), 0.001)
+            ) > 0.5
+          for: 1m
+          labels:
+            severity: warning
+            namespace: apps
+            service: worker
+          annotations:
+            summary: "Worker pod experiencing >50% CPU throttling"
+            description: "Worker container is hitting its Kubernetes CPU limit and being throttled by CFS."
