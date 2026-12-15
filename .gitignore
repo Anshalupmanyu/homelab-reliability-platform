@@ -227,3 +227,6 @@ __marimo__/
 *.tfstate.*
 *.tfvars
 
+# Local engineering log
+PROJECT_LOG.md
+
