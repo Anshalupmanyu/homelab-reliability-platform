@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: worker
-          image: hrp-worker:v2
+          image: hrp-worker:v3
           imagePullPolicy: IfNotPresent
           ports:
             - name: metrics
@@ -25,6 +25,8 @@ spec:
               value: "redis"
             - name: REDIS_PORT
               value: "6379"
+            - name: MEMORY_LIMIT_MB
+              value: "256"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: "http://tempo.monitoring.svc.cluster.local:4318/v1/traces"
           resources:
