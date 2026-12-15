@@ -28,6 +28,24 @@ prometheus:
         memory: 900Mi
 
 alertmanager:
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      group_by: ["alertname", "namespace"]
+      group_wait: 10s
+      group_interval: 30s
+      repeat_interval: 5m
+      receiver: "incident-analyzer"
+      routes:
+        - matchers:
+            - namespace = "apps"
+          receiver: "incident-analyzer"
+    receivers:
+      - name: "incident-analyzer"
+        webhook_configs:
+          - url: "http://incident-analyzer.monitoring.svc.cluster.local:8080/webhook"
+            send_resolved: false
   alertmanagerSpec:
     resources:
       requests:
